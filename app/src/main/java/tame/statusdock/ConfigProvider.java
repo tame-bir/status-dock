@@ -14,7 +14,6 @@ import android.os.ParcelFileDescriptor;
 import android.util.Log;
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -45,10 +44,10 @@ public class ConfigProvider extends ContentProvider {
 
     public static DockConfig load(Context context) {
         final SharedPreferences sharedPreferencesPrefs = prefs(context);
-        return DockConfig.fromGetter(new Function() { // from class: et.tame.statusdock.ConfigProvider$$ExternalSyntheticLambda0
+        return DockConfig.fromGetter(new Function<String, Integer>() {
             @Override // java.util.function.Function
-            public final Object apply(Object obj) {
-                return ConfigProvider.getInt(sharedPreferencesPrefs, (String) obj);
+            public Integer apply(String key) {
+                return ConfigProvider.getInt(sharedPreferencesPrefs, key);
             }
         });
     }
@@ -59,33 +58,27 @@ public class ConfigProvider extends ContentProvider {
         for (int i = 0; i < objArrRow.length; i++) {
             editorEdit.putInt(DockConfig.COLUMNS[i], ((Integer) objArrRow[i]).intValue());
         }
-        editorEdit.commit();
+        if (!editorEdit.commit()) {
+            throw new IllegalStateException("Could not save dock settings");
+        }
         context.getContentResolver().notifyChange(URI, null);
-        context.sendBroadcast(new Intent(ACTION).setPackage("com.android.systemui"));
+        context.sendBroadcast(new Intent(ACTION)
+                .setPackage("com.android.systemui")
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND));
     }
 
     public static Map<String, int[]> loadRules(Context context) {
-        LinkedHashMap linkedHashMap = new LinkedHashMap();
-        for (String str : prefs(context).getString("appRules", "").split("\n")) {
-            String[] strArrSplit = str.split("\\|");
-            if (strArrSplit.length == 3) {
-                try {
-                    linkedHashMap.put(strArrSplit[0], new int[]{Integer.parseInt(strArrSplit[1]), Integer.parseInt(strArrSplit[2])});
-                } catch (NumberFormatException e) {
-                }
-            }
-        }
-        return linkedHashMap;
+        return AppRules.parse(prefs(context).getString("appRules", ""));
     }
 
     public static void saveRules(Context context, Map<String, int[]> map) {
-        StringBuilder sb = new StringBuilder();
-        for (Map.Entry<String, int[]> entry : map.entrySet()) {
-            sb.append(entry.getKey()).append('|').append(entry.getValue()[0]).append('|').append(entry.getValue()[1]).append('\n');
+        if (!prefs(context).edit().putString("appRules", AppRules.serialize(map)).commit()) {
+            throw new IllegalStateException("Could not save per-app dock colors");
         }
-        prefs(context).edit().putString("appRules", sb.toString()).commit();
         context.getContentResolver().notifyChange(URI, null);
-        context.sendBroadcast(new Intent(ACTION).setPackage("com.android.systemui"));
+        context.sendBroadcast(new Intent(ACTION)
+                .setPackage("com.android.systemui")
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND));
     }
 
     @Override // android.content.ContentProvider
@@ -124,22 +117,17 @@ public class ConfigProvider extends ContentProvider {
         }
         int callingUid = Binder.getCallingUid();
         String[] packagesForUid = getContext().getPackageManager().getPackagesForUid(callingUid);
-        int i = 0;
+        boolean allowed = false;
         if (packagesForUid != null) {
-            int length = packagesForUid.length;
-            int i2 = 0;
-            while (i < length) {
-                if ("com.android.systemui".equals(packagesForUid[i])) {
-                    i2 = 1;
+            for (String packageName : packagesForUid) {
+                if ("com.android.systemui".equals(packageName)) {
+                    allowed = true;
+                    break;
                 }
-                i++;
             }
-            i = i2;
         }
-        String nameForUid = getContext().getPackageManager().getNameForUid(callingUid);
-        boolean z = (nameForUid == null || !nameForUid.contains("systemui")) ? i : 1;
-        Log.i("TameDock", "report from uid " + callingUid + " name=" + nameForUid + " allowed=" + z + ": " + str2);
-        if (z == 0) {
+        Log.i("TameDock", "report from uid " + callingUid + " allowed=" + allowed + ": " + str2);
+        if (!allowed) {
             throw new SecurityException("Only SystemUI may report status");
         }
         SharedPreferences.Editor editorEdit = prefs(getContext()).edit();

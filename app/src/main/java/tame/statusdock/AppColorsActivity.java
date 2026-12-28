@@ -116,7 +116,7 @@ public class AppColorsActivity extends Activity {
                 linearLayout.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { // from class: et.tame.statusdock.AppColorsActivity$$ExternalSyntheticLambda3
                     @Override // android.view.View.OnApplyWindowInsetsListener
                     public final WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
-                        return this.f$0.m1lambda$onCreate$1$ettamestatusdockAppColorsActivity(view, windowInsets);
+                        return AppColorsActivity.this.m1lambda$onCreate$1$ettamestatusdockAppColorsActivity(view, windowInsets);
                     }
                 });
                 TextView textViewText = text("APP COLOURS", 11, ACCENT);
@@ -196,7 +196,7 @@ public class AppColorsActivity extends Activity {
                 listView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: et.tame.statusdock.AppColorsActivity$$ExternalSyntheticLambda4
                     @Override // android.widget.AdapterView.OnItemClickListener
                     public final void onItemClick(AdapterView adapterView, View view, int i, long j) {
-                        this.f$0.m2lambda$onCreate$2$ettamestatusdockAppColorsActivity(adapterView, view, i, j);
+                        AppColorsActivity.this.m2lambda$onCreate$2$ettamestatusdockAppColorsActivity(adapterView, view, i, j);
                     }
                 });
                 editText.addTextChangedListener(new TextWatcher() { // from class: et.tame.statusdock.AppColorsActivity.2
@@ -264,7 +264,7 @@ public class AppColorsActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(app.label).setItems(new String[]{"Default colour", "Auto (from app icon)", "Pick a colour…"}, new DialogInterface.OnClickListener() { // from class: et.tame.statusdock.AppColorsActivity$$ExternalSyntheticLambda1
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
-                this.f$0.m0lambda$choose$3$ettamestatusdockAppColorsActivity(app, dialogInterface, i);
+                AppColorsActivity.this.m0lambda$choose$3$ettamestatusdockAppColorsActivity(app, dialogInterface, i);
             }
         }).show();
     }
@@ -309,7 +309,7 @@ public class AppColorsActivity extends Activity {
             view.setOnClickListener(new View.OnClickListener() { // from class: et.tame.statusdock.AppColorsActivity$$ExternalSyntheticLambda0
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view2) {
-                    this.f$0.m3lambda$pickColour$4$ettamestatusdockAppColorsActivity(app, i2, alertDialogArr, view2);
+                    AppColorsActivity.this.m3lambda$pickColour$4$ettamestatusdockAppColorsActivity(app, i2, alertDialogArr, view2);
                 }
             });
         }

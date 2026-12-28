@@ -9,9 +9,11 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -20,6 +22,7 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.format.DateFormat;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.AdapterView;
@@ -68,10 +71,11 @@ public class MainActivity extends Activity {
     private TextView status;
     private TextView[] tabViews;
     private LinearLayout target;
+    private ColorField colorField;
     private final Runnable timeout = new Runnable() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda32
         @Override // java.lang.Runnable
         public final void run() {
-            this.f$0.m26lambda$new$0$ettamestatusdockMainActivity();
+            MainActivity.this.m26lambda$new$0$ettamestatusdockMainActivity();
         }
     };
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -148,7 +152,7 @@ public class MainActivity extends Activity {
         linearLayoutVertical.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda1
             @Override // android.view.View.OnApplyWindowInsetsListener
             public final WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
-                return this.f$0.m27lambda$onCreate$1$ettamestatusdockMainActivity(view, windowInsets);
+                return MainActivity.this.m27lambda$onCreate$1$ettamestatusdockMainActivity(view, windowInsets);
             }
         });
         linearLayoutVertical.requestApplyInsets();
@@ -174,7 +178,7 @@ public class MainActivity extends Activity {
         linearLayout.setPadding(dp(4), dp(4), dp(4), dp(4));
         String[] strArr = {"Layout", "Style", "Modes", "Smart"};
         this.tabViews = new TextView[4];
-        final int i4 = 0;
+        int i4 = 0;
         while (i4 < i) {
             TextView textViewText2 = text(strArr[i4], i2, i3);
             textViewText2.setGravity(17);
@@ -182,10 +186,11 @@ public class MainActivity extends Activity {
             textViewText2.setTypeface(Typeface.create("sans-serif-medium", 0));
             this.tabViews[i4] = textViewText2;
             linearLayout.addView(textViewText2, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            final int tabIndex = i4;
             textViewText2.setOnClickListener(new View.OnClickListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda2
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
-                    this.f$0.m28lambda$onCreate$2$ettamestatusdockMainActivity(i4, view);
+                    MainActivity.this.m28lambda$onCreate$2$ettamestatusdockMainActivity(tabIndex, view);
                 }
             });
             i4++;
@@ -220,13 +225,13 @@ public class MainActivity extends Activity {
         button.setOnClickListener(new View.OnClickListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda3
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                this.f$0.m29lambda$onCreate$3$ettamestatusdockMainActivity(view);
+                MainActivity.this.m29lambda$onCreate$3$ettamestatusdockMainActivity(view);
             }
         });
         button2.setOnClickListener(new View.OnClickListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda4
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                this.f$0.m30lambda$onCreate$4$ettamestatusdockMainActivity(view);
+                MainActivity.this.m30lambda$onCreate$4$ettamestatusdockMainActivity(view);
             }
         });
     }
@@ -300,6 +305,9 @@ public class MainActivity extends Activity {
 
     private void mix() {
         this.hex.setText(String.format(Locale.US, "%06X", Integer.valueOf(Color.HSVToColor(this.hsv) & 16777215)));
+        if (this.colorField != null) {
+            this.colorField.invalidate();
+        }
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -361,7 +369,7 @@ public class MainActivity extends Activity {
         edit(new Consumer() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda27
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
-                this.f$0.m61lambda$setColor$6$ettamestatusdockMainActivity(i, (DockConfig.Builder) obj);
+                MainActivity.this.m61lambda$setColor$6$ettamestatusdockMainActivity(i, (DockConfig.Builder) obj);
             }
         });
     }
@@ -381,7 +389,7 @@ public class MainActivity extends Activity {
         edit(new Consumer() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda24
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
-                this.f$0.m62lambda$setOpacity$7$ettamestatusdockMainActivity(i, (DockConfig.Builder) obj);
+                MainActivity.this.m62lambda$setOpacity$7$ettamestatusdockMainActivity(i, (DockConfig.Builder) obj);
             }
         });
     }
@@ -399,7 +407,7 @@ public class MainActivity extends Activity {
         edit(new Consumer() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda6
             @Override // java.util.function.Consumer
             public final void accept(Object obj) {
-                this.f$0.m63lambda$setRadius$8$ettamestatusdockMainActivity(i, i2, (DockConfig.Builder) obj);
+                MainActivity.this.m63lambda$setRadius$8$ettamestatusdockMainActivity(i, i2, (DockConfig.Builder) obj);
             }
         });
     }
@@ -442,7 +450,7 @@ public class MainActivity extends Activity {
             this.scroll.post(new Runnable() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda28
                 @Override // java.lang.Runnable
                 public final void run() {
-                    this.f$0.m60lambda$rebuildKeepingScroll$9$ettamestatusdockMainActivity(scrollY);
+                    MainActivity.this.m60lambda$rebuildKeepingScroll$9$ettamestatusdockMainActivity(scrollY);
                 }
             });
         }
@@ -536,40 +544,40 @@ public class MainActivity extends Activity {
         this.enabled.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda33
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                this.f$0.m31lambda$pageLayout$11$ettamestatusdockMainActivity(compoundButton, z);
+                MainActivity.this.m31lambda$pageLayout$11$ettamestatusdockMainActivity(compoundButton, z);
             }
         });
         this.lockSwitch = toggle("Show dock on lock screen (beta)", this.draft.lock);
         this.lockSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda34
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                this.f$0.m32lambda$pageLayout$13$ettamestatusdockMainActivity(compoundButton, z);
+                MainActivity.this.m32lambda$pageLayout$13$ettamestatusdockMainActivity(compoundButton, z);
             }
         });
         section("Position and size", "Apps keep their full size and run behind the dock.");
         slider("Top gap", 0, 80, this.draft.gap, " dp", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda35
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i) {
-                this.f$0.m33lambda$pageLayout$14$ettamestatusdockMainActivity(i);
+                MainActivity.this.m33lambda$pageLayout$14$ettamestatusdockMainActivity(i);
             }
         });
         note("Measured from the top of the screen. At 0 the dock sits at the camera and icons route around it.");
         slider("Dock width", 72, 98, this.draft.width, "%", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda36
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i) {
-                this.f$0.m34lambda$pageLayout$15$ettamestatusdockMainActivity(i);
+                MainActivity.this.m34lambda$pageLayout$15$ettamestatusdockMainActivity(i);
             }
         });
         slider("Dock height", 28, 64, this.draft.height, " dp", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda37
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i) {
-                this.f$0.m35lambda$pageLayout$16$ettamestatusdockMainActivity(i);
+                MainActivity.this.m35lambda$pageLayout$16$ettamestatusdockMainActivity(i);
             }
         });
         slider("Inner padding", 0, 32, this.draft.padding, " dp", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda38
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i) {
-                this.f$0.m36lambda$pageLayout$18$ettamestatusdockMainActivity(i);
+                MainActivity.this.m36lambda$pageLayout$18$ettamestatusdockMainActivity(i);
             }
         });
         note("Space between the dock edge and its icons.");
@@ -627,7 +635,7 @@ public class MainActivity extends Activity {
             this.target.addView(choice("Which pill do you want to style?", new String[]{"Left pill", "Right pill"}, this.editRight ? 1 : 0, new Pick() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda40
                 @Override // et.tame.statusdock.MainActivity.Pick
                 public final void on(int i) {
-                    this.f$0.m50lambda$pageStyle$19$ettamestatusdockMainActivity(i);
+                    MainActivity.this.m50lambda$pageStyle$19$ettamestatusdockMainActivity(i);
                 }
             }));
             note("Colour, opacity and corners below apply to the pill you pick here.");
@@ -637,25 +645,25 @@ public class MainActivity extends Activity {
         slider("Top-left", 0, 32, curRadius(0), " dp", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda41
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i) {
-                this.f$0.m51lambda$pageStyle$20$ettamestatusdockMainActivity(i);
+                MainActivity.this.m51lambda$pageStyle$20$ettamestatusdockMainActivity(i);
             }
         });
         slider("Top-right", 0, 32, curRadius(1), " dp", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda42
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i) {
-                this.f$0.m52lambda$pageStyle$21$ettamestatusdockMainActivity(i);
+                MainActivity.this.m52lambda$pageStyle$21$ettamestatusdockMainActivity(i);
             }
         });
         slider("Bottom-right", 0, 32, curRadius(2), " dp", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda43
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i) {
-                this.f$0.m53lambda$pageStyle$22$ettamestatusdockMainActivity(i);
+                MainActivity.this.m53lambda$pageStyle$22$ettamestatusdockMainActivity(i);
             }
         });
         slider("Bottom-left", 0, 32, curRadius(3), " dp", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda44
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i) {
-                this.f$0.m54lambda$pageStyle$23$ettamestatusdockMainActivity(i);
+                MainActivity.this.m54lambda$pageStyle$23$ettamestatusdockMainActivity(i);
             }
         });
         if (!this.draft.split) {
@@ -686,7 +694,7 @@ public class MainActivity extends Activity {
             view.setOnClickListener(new View.OnClickListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda45
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view2) {
-                    this.f$0.m55lambda$pageStyle$24$ettamestatusdockMainActivity(i3, view2);
+                    MainActivity.this.m55lambda$pageStyle$24$ettamestatusdockMainActivity(i3, view2);
                 }
             });
         }
@@ -697,21 +705,15 @@ public class MainActivity extends Activity {
         slider("Hue", 0, 360, Math.round(this.hsv[0]), " °", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda46
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i4) {
-                this.f$0.m56lambda$pageStyle$25$ettamestatusdockMainActivity(i4);
+                MainActivity.this.m56lambda$pageStyle$25$ettamestatusdockMainActivity(i4);
             }
         });
-        slider("Saturation", 0, 100, Math.round(this.hsv[1] * 100.0f), "%", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda47
-            @Override // et.tame.statusdock.MainActivity.Value
-            public final void set(int i4) {
-                this.f$0.m57lambda$pageStyle$26$ettamestatusdockMainActivity(i4);
-            }
-        });
-        slider("Brightness", 0, 100, Math.round(this.hsv[2] * 100.0f), "%", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda48
-            @Override // et.tame.statusdock.MainActivity.Value
-            public final void set(int i4) {
-                this.f$0.m58lambda$pageStyle$27$ettamestatusdockMainActivity(i4);
-            }
-        });
+        this.target.addView(text("Saturation and brightness", 13, MUTED));
+        this.colorField = new ColorField();
+        LinearLayout.LayoutParams colorFieldParams = new LinearLayout.LayoutParams(-1, dp(190));
+        colorFieldParams.topMargin = dp(8);
+        colorFieldParams.bottomMargin = dp(12);
+        this.target.addView(this.colorField, colorFieldParams);
         this.hex = new EditText(this);
         this.hex.setTextColor(TEXT);
         this.hex.setSingleLine(true);
@@ -733,7 +735,13 @@ public class MainActivity extends Activity {
             public void onTextChanged(CharSequence charSequence, int i4, int i5, int i6) {
                 String strTrim = charSequence.toString().replace("#", "").trim();
                 if (strTrim.matches("[0-9a-fA-F]{6}")) {
-                    MainActivity.this.setColor(Integer.parseInt(strTrim, 16));
+                    int color = Integer.parseInt(strTrim, 16);
+                    MainActivity.this.setColor(color);
+                    Color.colorToHSV(Color.rgb((color >> 16) & 255, (color >> 8) & 255, color & 255),
+                            MainActivity.this.hsv);
+                    if (MainActivity.this.colorField != null) {
+                        MainActivity.this.colorField.invalidate();
+                    }
                     MainActivity.this.refreshSwatches();
                 }
             }
@@ -742,7 +750,7 @@ public class MainActivity extends Activity {
         slider("Opacity", 15, 100, curOpacity(), "%", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda49
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i4) {
-                this.f$0.m59lambda$pageStyle$28$ettamestatusdockMainActivity(i4);
+                MainActivity.this.m59lambda$pageStyle$28$ettamestatusdockMainActivity(i4);
             }
         });
         refreshSwatches();
@@ -803,7 +811,7 @@ public class MainActivity extends Activity {
         toggle("Split into left and right", this.draft.split).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda8
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                this.f$0.m37lambda$pageModes$30$ettamestatusdockMainActivity(compoundButton, z);
+                MainActivity.this.m37lambda$pageModes$30$ettamestatusdockMainActivity(compoundButton, z);
             }
         });
         if (!this.draft.split) {
@@ -813,7 +821,7 @@ public class MainActivity extends Activity {
             mainActivity.slider("Space around camera", 0, 24, this.draft.splitGap, " dp", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda9
                 @Override // et.tame.statusdock.MainActivity.Value
                 public final void set(int i) {
-                    this.f$0.m38lambda$pageModes$32$ettamestatusdockMainActivity(i);
+                    MainActivity.this.m38lambda$pageModes$32$ettamestatusdockMainActivity(i);
                 }
             });
             note("Left = clock and notifications. Right = signal, Wi-Fi and battery. Split is ignored in Bubble mode and on the lock screen. If the right pill is too narrow for its icons, widen the dock or reduce the camera space.");
@@ -822,13 +830,13 @@ public class MainActivity extends Activity {
         toggle("Collapse to a circle", mainActivity.bOn).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda10
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                this.f$0.m39lambda$pageModes$33$ettamestatusdockMainActivity(compoundButton, z);
+                MainActivity.this.m39lambda$pageModes$33$ettamestatusdockMainActivity(compoundButton, z);
             }
         });
         mainActivity.target.addView(choice("Circle shows", new String[]{"Battery", "Wi-Fi", "Custom image", "Net speed", "Temperature"}, mainActivity.bIcon, new Pick() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda11
             @Override // et.tame.statusdock.MainActivity.Pick
             public final void on(int i) {
-                this.f$0.m40lambda$pageModes$34$ettamestatusdockMainActivity(i);
+                MainActivity.this.m40lambda$pageModes$34$ettamestatusdockMainActivity(i);
             }
         }));
         Button button = new Button(this);
@@ -839,7 +847,7 @@ public class MainActivity extends Activity {
         button.setOnClickListener(new View.OnClickListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda12
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                this.f$0.m41lambda$pageModes$35$ettamestatusdockMainActivity(view);
+                MainActivity.this.m41lambda$pageModes$35$ettamestatusdockMainActivity(view);
             }
         });
         mainActivity.target.addView(button, new LinearLayout.LayoutParams(-1, dp(46)));
@@ -847,13 +855,13 @@ public class MainActivity extends Activity {
         mainActivity.target.addView(choice("Circle position", new String[]{"Right", "Left", "Centre"}, mainActivity.bSide, new Pick() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda13
             @Override // et.tame.statusdock.MainActivity.Pick
             public final void on(int i) {
-                this.f$0.m42lambda$pageModes$36$ettamestatusdockMainActivity(i);
+                MainActivity.this.m42lambda$pageModes$36$ettamestatusdockMainActivity(i);
             }
         }));
         mainActivity.slider("Auto-collapse", 0, 30, mainActivity.bSecs, " s", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda14
             @Override // et.tame.statusdock.MainActivity.Value
             public final void set(int i) {
-                this.f$0.m43lambda$pageModes$37$ettamestatusdockMainActivity(i);
+                MainActivity.this.m43lambda$pageModes$37$ettamestatusdockMainActivity(i);
             }
         });
         note("0 s = stays open until you tap the dock again.");
@@ -917,13 +925,13 @@ public class MainActivity extends Activity {
         toggle("Dock colour follows the app", this.draft.appColors).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda15
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                this.f$0.m44lambda$pageSmart$39$ettamestatusdockMainActivity(compoundButton, z);
+                MainActivity.this.m44lambda$pageSmart$39$ettamestatusdockMainActivity(compoundButton, z);
             }
         });
         toggle("Pick automatically from the app icon", this.draft.appAuto).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda16
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                this.f$0.m45lambda$pageSmart$41$ettamestatusdockMainActivity(compoundButton, z);
+                MainActivity.this.m45lambda$pageSmart$41$ettamestatusdockMainActivity(compoundButton, z);
             }
         });
         note("Apps you set yourself always win. Apps with no setting use the automatic colour if it is on, otherwise your normal dock colour.");
@@ -935,7 +943,7 @@ public class MainActivity extends Activity {
         button.setOnClickListener(new View.OnClickListener() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda17
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                this.f$0.m46lambda$pageSmart$42$ettamestatusdockMainActivity(view);
+                MainActivity.this.m46lambda$pageSmart$42$ettamestatusdockMainActivity(view);
             }
         });
         this.target.addView(button, new LinearLayout.LayoutParams(-1, dp(46)));
@@ -945,19 +953,19 @@ public class MainActivity extends Activity {
         dropdown("Double-tap", strArr, this.draft.gDouble, new Pick() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda18
             @Override // et.tame.statusdock.MainActivity.Pick
             public final void on(int i) {
-                this.f$0.m47lambda$pageSmart$44$ettamestatusdockMainActivity(i);
+                MainActivity.this.m47lambda$pageSmart$44$ettamestatusdockMainActivity(i);
             }
         });
         dropdown("Long-press", strArr, this.draft.gLong, new Pick() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda19
             @Override // et.tame.statusdock.MainActivity.Pick
             public final void on(int i) {
-                this.f$0.m48lambda$pageSmart$46$ettamestatusdockMainActivity(i);
+                MainActivity.this.m48lambda$pageSmart$46$ettamestatusdockMainActivity(i);
             }
         });
         dropdown("Swipe left / right", new String[]{"Nothing", "Change brightness", "Change volume"}, this.draft.gSwipe, new Pick() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda20
             @Override // et.tame.statusdock.MainActivity.Pick
             public final void on(int i) {
-                this.f$0.m49lambda$pageSmart$48$ettamestatusdockMainActivity(i);
+                MainActivity.this.m49lambda$pageSmart$48$ettamestatusdockMainActivity(i);
             }
         });
         note("Gestures work on the full dock, not on the collapsed circle. Brightness switches the screen to manual brightness.");
@@ -1126,7 +1134,6 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Could not read that image", 0).show();
         }
-        Toast.makeText(this, "Could not read that image", 0).show();
     }
 
     private void slider(final String str, final int i, int i2, int i3, final String str2, final Value value) {
@@ -1158,6 +1165,60 @@ public class MainActivity extends Activity {
             }
         });
         this.target.addView(linearLayoutVertical);
+    }
+
+    private final class ColorField extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF bounds = new RectF();
+
+        ColorField() {
+            super(MainActivity.this);
+            setContentDescription("Color picker: drag horizontally to change saturation and vertically to change brightness");
+            setFocusable(true);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float radius = dp(14);
+            bounds.set(0, 0, getWidth(), getHeight());
+            int save = canvas.save();
+            canvas.clipRect(bounds);
+            paint.setShader(new LinearGradient(0, 0, getWidth(), 0,
+                    Color.WHITE, Color.HSVToColor(new float[]{hsv[0], 1f, 1f}),
+                    Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(bounds, radius, radius, paint);
+            paint.setShader(new LinearGradient(0, 0, 0, getHeight(),
+                    0x00000000, Color.BLACK, Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(bounds, radius, radius, paint);
+            paint.setShader(null);
+
+            float x = Math.max(0, Math.min(getWidth(), hsv[1] * getWidth()));
+            float y = Math.max(0, Math.min(getHeight(), (1f - hsv[2]) * getHeight()));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(2));
+            paint.setColor(Color.BLACK);
+            canvas.drawCircle(x, y, dp(10), paint);
+            paint.setColor(Color.WHITE);
+            canvas.drawCircle(x, y, dp(8), paint);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.restoreToCount(save);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (event.getAction() != MotionEvent.ACTION_DOWN
+                    && event.getAction() != MotionEvent.ACTION_MOVE
+                    && event.getAction() != MotionEvent.ACTION_UP) {
+                return false;
+            }
+            if (getWidth() > 0 && getHeight() > 0) {
+                hsv[1] = Math.max(0f, Math.min(1f, event.getX() / getWidth()));
+                hsv[2] = 1f - Math.max(0f, Math.min(1f, event.getY() / getHeight()));
+                mix();
+            }
+            return true;
+        }
     }
 
     private class Preview extends View {

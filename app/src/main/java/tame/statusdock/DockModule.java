@@ -13,6 +13,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.ColorStateList;
 import android.database.ContentObserver;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -60,6 +61,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import de.robv.android.xposed.IXposedHookLoadPackage;
@@ -76,6 +78,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -154,6 +157,7 @@ public final class DockModule implements IXposedHookLoadPackage {
     private WeakReference<Object> controller = new WeakReference<>(null);
     private WeakReference<ViewGroup> phone = new WeakReference<>(null);
     private ArrayList<?> nativeAreas = new ArrayList<>();
+    private final WeakHashMap<View, Boolean> darkStatusIcons = new WeakHashMap<>();
     private volatile String lastReport = "";
     private final ArrayList<String> hookErrors = new ArrayList<>();
     private volatile Map<String, int[]> rules = new HashMap();
@@ -230,7 +234,7 @@ public final class DockModule implements IXposedHookLoadPackage {
     private final Runnable collapse = new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda9
         @Override // java.lang.Runnable
         public final void run() {
-            this.f$0.m15lambda$new$18$ettamestatusdockDockModule();
+            DockModule.this.m15lambda$new$18$ettamestatusdockDockModule();
         }
     };
     private WeakReference<ViewGroup> kRoot = new WeakReference<>(null);
@@ -297,43 +301,49 @@ public final class DockModule implements IXposedHookLoadPackage {
             step("SystemBarUtils", true, new Step() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda12
                 @Override // et.tame.statusdock.DockModule.Step
                 public final void run() throws Throwable {
-                    this.f$0.m7lambda$handleLoadPackage$0$ettamestatusdockDockModule(classLoader);
+                    DockModule.this.m7lambda$handleLoadPackage$0$ettamestatusdockDockModule(classLoader);
                 }
             });
             step("StatusBarWindowController", false, new Step() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda13
                 @Override // et.tame.statusdock.DockModule.Step
                 public final void run() throws Throwable {
-                    this.f$0.m8lambda$handleLoadPackage$1$ettamestatusdockDockModule(clsArr, classLoader);
+                    DockModule.this.m8lambda$handleLoadPackage$1$ettamestatusdockDockModule(clsArr, classLoader);
                 }
             });
             step("PhoneStatusBarView", true, new Step() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda14
                 @Override // et.tame.statusdock.DockModule.Step
                 public final void run() throws Throwable {
-                    this.f$0.m9lambda$handleLoadPackage$2$ettamestatusdockDockModule(clsArr, classLoader);
+                    DockModule.this.m9lambda$handleLoadPackage$2$ettamestatusdockDockModule(clsArr, classLoader);
                 }
             });
             step("DarkIconDispatcherImpl", false, new Step() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda15
                 @Override // et.tame.statusdock.DockModule.Step
                 public final void run() throws Throwable {
-                    this.f$0.m10lambda$handleLoadPackage$3$ettamestatusdockDockModule(clsArr, classLoader);
+                    DockModule.this.m10lambda$handleLoadPackage$3$ettamestatusdockDockModule(clsArr, classLoader);
+                }
+            });
+            step("StatusBarIconView", false, new Step() {
+                @Override
+                public void run() throws Throwable {
+                    DockModule.this.hookStatusBarIcons(classLoader);
                 }
             });
             step("KeyguardStatusBarView", false, new Step() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda16
                 @Override // et.tame.statusdock.DockModule.Step
                 public final void run() throws Throwable {
-                    this.f$0.m11lambda$handleLoadPackage$4$ettamestatusdockDockModule(classLoader);
+                    DockModule.this.m11lambda$handleLoadPackage$4$ettamestatusdockDockModule(classLoader);
                 }
             });
             step("CommandQueue", false, new Step() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda17
                 @Override // et.tame.statusdock.DockModule.Step
                 public final void run() throws Throwable {
-                    this.f$0.m12lambda$handleLoadPackage$5$ettamestatusdockDockModule(classLoader);
+                    DockModule.this.m12lambda$handleLoadPackage$5$ettamestatusdockDockModule(classLoader);
                 }
             });
             step("AppStart", false, new Step() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda18
                 @Override // et.tame.statusdock.DockModule.Step
                 public final void run() throws Throwable {
-                    this.f$0.m13lambda$handleLoadPackage$6$ettamestatusdockDockModule();
+                    DockModule.this.m13lambda$handleLoadPackage$6$ettamestatusdockDockModule();
                 }
             });
             this.hooksInstalled = !this.hookFatal;
@@ -443,9 +453,6 @@ public final class DockModule implements IXposedHookLoadPackage {
                 if (!DockModule.this.refreshingTint) {
                     DockModule.this.nativeIntensity = ((Float) methodHookParam.args[0]).floatValue();
                 }
-                if (DockModule.this.tintActive()) {
-                    methodHookParam.args[0] = Float.valueOf(DockModule.this.dark() ? 1.0f : 0.0f);
-                }
             }
         });
         XposedBridge.hookAllMethods(clsArr[2], "setIconsDarkArea", new XC_MethodHook() { // from class: et.tame.statusdock.DockModule.9
@@ -454,11 +461,80 @@ public final class DockModule implements IXposedHookLoadPackage {
                 if (!DockModule.this.refreshingTint) {
                     DockModule.this.nativeAreas = methodHookParam.args[0] == null ? new ArrayList() : new ArrayList((ArrayList) methodHookParam.args[0]);
                 }
-                if (DockModule.this.tintActive()) {
-                    methodHookParam.args[0] = new ArrayList();
-                }
             }
         });
+    }
+
+    private void hookStatusBarIcons(ClassLoader classLoader) throws Throwable {
+        Class<?> statusBarIconView = XposedHelpers.findClass(
+                "com.android.systemui.statusbar.StatusBarIconView", classLoader);
+        XposedHelpers.findAndHookMethod(statusBarIconView, "onDarkChanged",
+                ArrayList.class, float.class, int.class, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        if (!(param.thisObject instanceof ImageView)
+                                || !(param.thisObject instanceof View)) {
+                            return;
+                        }
+                        View icon = (View) param.thisObject;
+                        ColorStateList tint = ((ImageView) param.thisObject).getImageTintList();
+                        if (tint == null) {
+                            return;
+                        }
+                        int iconTint = tint.getColorForState(icon.getDrawableState(),
+                                tint.getDefaultColor());
+                        boolean darkTint = lum(iconTint) < 155000;
+                        synchronized (darkStatusIcons) {
+                            darkStatusIcons.put(icon, Boolean.valueOf(darkTint));
+                        }
+                        if (isLockScreenIcon(icon)) {
+                            kSchedule();
+                        } else if (isStatusBarIcon(icon)) {
+                            schedule();
+                        }
+                    }
+                });
+    }
+
+    private boolean isLockScreenIcon(View icon) {
+        return this.config.enabled && this.config.lock && this.kApplied && !this.kBroken
+                && isDescendantOf(icon, this.kRoot.get());
+    }
+
+    private boolean isStatusBarIcon(View icon) {
+        ViewGroup statusBar = this.phone.get();
+        return statusBar != null && active(statusBar.getContext())
+                && isDescendantOf(icon, statusBar);
+    }
+
+    private boolean isDescendantOf(View view, ViewGroup root) {
+        if (root == null) {
+            return false;
+        }
+        View current = view;
+        while (current != null) {
+            if (current == root) {
+                return true;
+            }
+            ViewParent parent = current.getParent();
+            current = parent instanceof View ? (View) parent : null;
+        }
+        return false;
+    }
+
+    private boolean hasDarkIconIn(ViewGroup root) {
+        if (root == null) {
+            return false;
+        }
+        synchronized (this.darkStatusIcons) {
+            for (Map.Entry<View, Boolean> entry : this.darkStatusIcons.entrySet()) {
+                if (Boolean.TRUE.equals(entry.getValue())
+                        && isDescendantOf(entry.getKey(), root)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /* JADX INFO: renamed from: lambda$handleLoadPackage$4$et-tame-statusdock-DockModule, reason: not valid java name */
@@ -526,10 +602,6 @@ public final class DockModule implements IXposedHookLoadPackage {
         }});
     }
 
-    private boolean portrait(int i) {
-        return i == 0 || i == 2;
-    }
-
     /* JADX INFO: Access modifiers changed from: private */
     public int rotation(Context context) {
         if (context.getDisplay() == null) {
@@ -540,7 +612,7 @@ public final class DockModule implements IXposedHookLoadPackage {
 
     /* JADX INFO: Access modifiers changed from: private */
     public boolean active(Context context) {
-        return this.layoutReady && !this.disabledByError && this.config.enabled && !this.keyguard && portrait(rotation(context));
+        return this.layoutReady && !this.disabledByError && this.config.enabled && !this.keyguard;
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -619,13 +691,13 @@ public final class DockModule implements IXposedHookLoadPackage {
             viewGroup.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda5
                 @Override // android.view.View.OnLayoutChangeListener
                 public final void onLayoutChange(View view, int i, int i2, int i3, int i4, int i5, int i6, int i7, int i8) {
-                    this.f$0.m5lambda$bind$7$ettamestatusdockDockModule(view, i, i2, i3, i4, i5, i6, i7, i8);
+                    DockModule.this.m5lambda$bind$7$ettamestatusdockDockModule(view, i, i2, i3, i4, i5, i6, i7, i8);
                 }
             });
             this.contents.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda6
                 @Override // android.view.View.OnLayoutChangeListener
                 public final void onLayoutChange(View view, int i, int i2, int i3, int i4, int i5, int i6, int i7, int i8) {
-                    this.f$0.m6lambda$bind$8$ettamestatusdockDockModule(view, i, i2, i3, i4, i5, i6, i7, i8);
+                    DockModule.this.m6lambda$bind$8$ettamestatusdockDockModule(view, i, i2, i3, i4, i5, i6, i7, i8);
                 }
             });
         }
@@ -722,7 +794,7 @@ public final class DockModule implements IXposedHookLoadPackage {
             DockModule.this.main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$16$$ExternalSyntheticLambda0
                 @Override // java.lang.Runnable
                 public final void run() {
-                    this.f$0.m24lambda$onReceive$0$ettamestatusdockDockModule$16();
+                    AnonymousClass16.this.m24lambda$onReceive$0$ettamestatusdockDockModule$16();
                 }
             });
             Handler handlerMain = DockModule.this.main();
@@ -730,7 +802,7 @@ public final class DockModule implements IXposedHookLoadPackage {
             handlerMain.postDelayed(new Runnable() { // from class: et.tame.statusdock.DockModule$16$$ExternalSyntheticLambda1
                 @Override // java.lang.Runnable
                 public final void run() {
-                    this.f$0.m25lambda$onReceive$1$ettamestatusdockDockModule$16(keyguardManager);
+                    AnonymousClass16.this.m25lambda$onReceive$1$ettamestatusdockDockModule$16(keyguardManager);
                 }
             }, 600L);
         }
@@ -756,7 +828,7 @@ public final class DockModule implements IXposedHookLoadPackage {
         this.io.execute(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda19
             @Override // java.lang.Runnable
             public final void run() {
-                this.f$0.m18lambda$reload$11$ettamestatusdockDockModule(context);
+                DockModule.this.m18lambda$reload$11$ettamestatusdockDockModule(context);
             }
         });
     }
@@ -768,147 +840,64 @@ public final class DockModule implements IXposedHookLoadPackage {
     /* JADX WARN: Code duplicated, block: B:95:? A[RETURN, SYNTHETIC] */
     /* JADX INFO: renamed from: lambda$reload$11$et-tame-statusdock-DockModule, reason: not valid java name */
     /* synthetic */ void m18lambda$reload$11$ettamestatusdockDockModule(Context context) {
-        final HashMap map;
-        Cursor cursorQuery;
         if (this.hookFatal) {
             this.lastReport = "";
             report(hookMessage());
             return;
         }
         try {
-            final Cursor cursorQuery2 = context.getContentResolver().query(ConfigProvider.URI, null, null, null, null);
-            if (cursorQuery2 != null) {
-                try {
-                    if (cursorQuery2.moveToFirst()) {
-                        final DockConfig dockConfigFromGetter = DockConfig.fromGetter(new Function() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda3
-                            @Override // java.util.function.Function
-                            public final Object apply(Object obj) {
-                                return DockModule.lambda$reload$9(cursorQuery2, (String) obj);
-                            }
-                        });
-                        final Bitmap bitmapDecodeStream = null;
-                        if (dockConfigFromGetter.bubble && dockConfigFromGetter.bubbleIcon == 2) {
-                            try {
-                                InputStream inputStreamOpenInputStream = context.getContentResolver().openInputStream(ConfigProvider.ICON_URI);
-                                try {
-                                    bitmapDecodeStream = BitmapFactory.decodeStream(inputStreamOpenInputStream);
-                                    if (inputStreamOpenInputStream != null) {
-                                        inputStreamOpenInputStream.close();
-                                    }
-                                } catch (Throwable th) {
-                                    if (inputStreamOpenInputStream == null) {
-                                        throw th;
-                                    }
-                                    try {
-                                        inputStreamOpenInputStream.close();
-                                        throw th;
-                                    } catch (Throwable th2) {
-                                        th.addSuppressed(th2);
-                                        throw th;
-                                    }
-                                    map = new HashMap();
-                                    cursorQuery = context.getContentResolver().query(ConfigProvider.APPS_URI, null, null, null, null);
-                                    if (cursorQuery != null) {
-                                        while (cursorQuery.moveToNext()) {
-                                            try {
-                                                map.put(cursorQuery.getString(0), new int[]{cursorQuery.getInt(1), cursorQuery.getInt(2)});
-                                            } catch (Throwable th3) {
-                                                if (cursorQuery == null) {
-                                                    throw th3;
-                                                }
-                                                try {
-                                                    cursorQuery.close();
-                                                    throw th3;
-                                                } catch (Throwable th4) {
-                                                    th3.addSuppressed(th4);
-                                                    throw th3;
-                                                }
-                                                main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda4
-                                                    @Override // java.lang.Runnable
-                                                    public final void run() {
-                                                        this.f$0.m17lambda$reload$10$ettamestatusdockDockModule(dockConfigFromGetter, bitmapDecodeStream, map);
-                                                    }
-                                                });
-                                                if (cursorQuery2 != null) {
-                                                    cursorQuery2.close();
-                                                    return;
-                                                }
-                                                return;
-                                            }
-                                        }
-                                    }
-                                    if (cursorQuery != null) {
-                                        cursorQuery.close();
-                                    }
-                                    main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda4
-                                        @Override // java.lang.Runnable
-                                        public final void run() {
-                                            this.f$0.m17lambda$reload$10$ettamestatusdockDockModule(dockConfigFromGetter, bitmapDecodeStream, map);
-                                        }
-                                    });
-                                    if (cursorQuery2 != null) {
-                                        cursorQuery2.close();
-                                        return;
-                                    }
-                                    return;
-                                }
-                            } catch (Throwable th5) {
-                                Log.w("TameDock", "custom icon unavailable: " + th5);
-                            }
-                        }
-                        map = new HashMap();
-                        try {
-                            cursorQuery = context.getContentResolver().query(ConfigProvider.APPS_URI, null, null, null, null);
-                            if (cursorQuery != null) {
-                                while (cursorQuery.moveToNext()) {
-                                    map.put(cursorQuery.getString(0), new int[]{cursorQuery.getInt(1), cursorQuery.getInt(2)});
-                                }
-                            }
-                            if (cursorQuery != null) {
-                                cursorQuery.close();
-                            }
-                        } catch (Throwable th6) {
-                            Log.w("TameDock", "app rules unavailable: " + th6);
-                        }
-                        main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda4
-                            @Override // java.lang.Runnable
-                            public final void run() {
-                                this.f$0.m17lambda$reload$10$ettamestatusdockDockModule(dockConfigFromGetter, bitmapDecodeStream, map);
-                            }
-                        });
-                        if (cursorQuery2 != null) {
-                            cursorQuery2.close();
-                            return;
-                        }
-                        return;
-                    }
-                } catch (Throwable th7) {
-                    if (cursorQuery2 == null) {
-                        throw th7;
-                    }
-                    try {
-                        cursorQuery2.close();
-                        throw th7;
-                    } catch (Throwable th8) {
-                        th7.addSuppressed(th8);
-                        throw th7;
+            Cursor settings = context.getContentResolver().query(ConfigProvider.URI, null, null, null, null);
+            if (settings == null) {
+                this.lastReport = "";
+                report("Connected to SystemUI, but the settings app returned nothing. Open the app once.");
+                return;
+            }
+            if (!settings.moveToFirst()) {
+                settings.close();
+                this.lastReport = "";
+                report("Connected to SystemUI, but the settings app returned nothing. Open the app once.");
+                return;
+            }
+
+            final DockConfig dockConfig = DockConfig.fromGetter(new Function() {
+                @Override
+                public final Object apply(Object obj) {
+                    return DockModule.lambda$reload$9(settings, (String) obj);
+                }
+            });
+            settings.close();
+
+            final Bitmap[] icon = {null};
+            if (dockConfig.bubble && dockConfig.bubbleIcon == 2) {
+                try (InputStream input = context.getContentResolver().openInputStream(ConfigProvider.ICON_URI)) {
+                    icon[0] = input == null ? null : BitmapFactory.decodeStream(input);
+                } catch (Throwable th) {
+                    Log.w("TameDock", "custom icon unavailable: " + th);
+                }
+            }
+
+            final HashMap<String, int[]> map = new HashMap<>();
+            try (Cursor apps = context.getContentResolver().query(ConfigProvider.APPS_URI, null, null, null, null)) {
+                if (apps != null) {
+                    while (apps.moveToNext()) {
+                        map.put(apps.getString(0), new int[]{apps.getInt(1), apps.getInt(2)});
                     }
                 }
-                XposedBridge.log("TameDock: settings unavailable");
-                XposedBridge.log(th);
-                this.lastReport = "";
-                report("Could not read settings from the app: " + th.getClass().getSimpleName());
+            } catch (Throwable th) {
+                Log.w("TameDock", "app rules unavailable: " + th);
             }
-            this.lastReport = "";
-            report("Connected to SystemUI, but the settings app returned nothing. Open the app once.");
-            if (cursorQuery2 != null) {
-                cursorQuery2.close();
-            }
-        } catch (Throwable th9) {
+
+            main().post(new Runnable() {
+                @Override
+                public final void run() {
+                    DockModule.this.m17lambda$reload$10$ettamestatusdockDockModule(dockConfig, icon[0], map);
+                }
+            });
+        } catch (Throwable th) {
             XposedBridge.log("TameDock: settings unavailable");
-            XposedBridge.log(th9);
+            XposedBridge.log(th);
             this.lastReport = "";
-            report("Could not read settings from the app: " + th9.getClass().getSimpleName());
+            report("Could not read settings from the app: " + th.getClass().getSimpleName());
         }
     }
 
@@ -951,7 +940,7 @@ public final class DockModule implements IXposedHookLoadPackage {
         main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda2
             @Override // java.lang.Runnable
             public final void run() {
-                this.f$0.m19lambda$schedule$12$ettamestatusdockDockModule();
+                DockModule.this.m19lambda$schedule$12$ettamestatusdockDockModule();
             }
         });
     }
@@ -990,7 +979,7 @@ public final class DockModule implements IXposedHookLoadPackage {
                 if (this.disabledByError) {
                     str = "Dock disabled after a layout error; see Vector logs.";
                 } else {
-                    str = this.config.enabled ? "Dock pauses in landscape." : "Connected to SystemUI · Dock disabled.";
+                    str = "Connected to SystemUI · Dock disabled.";
                 }
                 report(str);
                 this.applying = false;
@@ -1114,6 +1103,7 @@ public final class DockModule implements IXposedHookLoadPackage {
                 refreshTint();
             }
             report("Connected to SystemUI · Dock applied");
+            this.applying = false;
         } catch (Throwable th) {
             try {
                 fail(th);
@@ -1125,12 +1115,6 @@ public final class DockModule implements IXposedHookLoadPackage {
                 this.applying = false;
             }
         }
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    public boolean tintActive() {
-        ViewGroup viewGroup = this.phone.get();
-        return viewGroup != null && viewGroup.isShown() && active(viewGroup.getContext());
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -1283,21 +1267,33 @@ public final class DockModule implements IXposedHookLoadPackage {
 
     private int leftArgb() {
         int i = this.shownOv;
-        return i >= 0 ? i | (((this.config.opacity * 255) / 100) << 24) : this.config.argb();
+        int argb = i >= 0 ? i | (((this.config.opacity * 255) / 100) << 24) : this.config.argb();
+        return hasDarkIconIn(this.phone.get()) ? argb & 16777215 : argb;
     }
 
     private int rightArgbNow() {
         int i = this.shownOv;
-        return i >= 0 ? i | (((this.config.rOpacity * 255) / 100) << 24) : this.config.rightArgb();
+        int argb = i >= 0 ? i | (((this.config.rOpacity * 255) / 100) << 24) : this.config.rightArgb();
+        return hasDarkIconIn(this.phone.get()) ? argb & 16777215 : argb;
+    }
+
+    private int lockScreenArgb() {
+        int argb = this.config.argb();
+        return hasDarkIconIn(this.kRoot.get()) ? argb & 16777215 : argb;
+    }
+
+    private static int lum(int color) {
+        return (Color.red(color) * 299) + (Color.green(color) * 587) + (Color.blue(color) * 114);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
     public boolean dark() {
+        // Keep icon contrast tied to the dock color, not wallpaper-derived SystemUI tint.
         int i = this.shownOv;
         if (i < 0) {
             return this.config.darkIcons();
         }
-        return ((((i >> 16) & 255) * 299) + (((i >> 8) & 255) * 587)) + ((i & 255) * 114) > 155000;
+        return lum(i) > 155000;
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -1316,7 +1312,7 @@ public final class DockModule implements IXposedHookLoadPackage {
             main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda20
                 @Override // java.lang.Runnable
                 public final void run() {
-                    this.f$0.m21lambda$updateOverride$14$ettamestatusdockDockModule();
+                    DockModule.this.m21lambda$updateOverride$14$ettamestatusdockDockModule();
                 }
             });
         } else {
@@ -1326,7 +1322,7 @@ public final class DockModule implements IXposedHookLoadPackage {
             this.io.execute(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda21
                 @Override // java.lang.Runnable
                 public final void run() {
-                    this.f$0.m23lambda$updateOverride$16$ettamestatusdockDockModule(str, dockConfig);
+                    DockModule.this.m23lambda$updateOverride$16$ettamestatusdockDockModule(str, dockConfig);
                 }
             });
         }
@@ -1339,7 +1335,7 @@ public final class DockModule implements IXposedHookLoadPackage {
 
     /* JADX INFO: renamed from: lambda$updateOverride$16$et-tame-statusdock-DockModule, reason: not valid java name */
     /* synthetic */ void m23lambda$updateOverride$16$ettamestatusdockDockModule(String str, DockConfig dockConfig) {
-        final int iIconColor = -1;
+        int iIconColor = -1;
         try {
             int[] iArr = this.rules.get(str);
             if (iArr != null && iArr[0] == 1) {
@@ -1350,10 +1346,11 @@ public final class DockModule implements IXposedHookLoadPackage {
         } catch (Throwable th) {
             Log.w("TameDock", "override: " + th);
         }
+        final int resolvedIconColor = iIconColor;
         main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda7
             @Override // java.lang.Runnable
             public final void run() {
-                this.f$0.m22lambda$updateOverride$15$ettamestatusdockDockModule(iIconColor);
+                DockModule.this.m22lambda$updateOverride$15$ettamestatusdockDockModule(resolvedIconColor);
             }
         });
     }
@@ -1373,7 +1370,7 @@ public final class DockModule implements IXposedHookLoadPackage {
             this.ovAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda1
                 @Override // android.animation.ValueAnimator.AnimatorUpdateListener
                 public final void onAnimationUpdate(ValueAnimator valueAnimator) {
-                    this.f$0.m4lambda$animateOv$17$ettamestatusdockDockModule(valueAnimator);
+                    DockModule.this.m4lambda$animateOv$17$ettamestatusdockDockModule(valueAnimator);
                 }
             });
             this.ovAnim.addListener(new AnimatorListenerAdapter() { // from class: et.tame.statusdock.DockModule.18
@@ -1734,7 +1731,7 @@ public final class DockModule implements IXposedHookLoadPackage {
             this.bubble.setOnClickListener(new View.OnClickListener() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda10
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
-                    this.f$0.m20lambda$updateBubble$19$ettamestatusdockDockModule(view);
+                    DockModule.this.m20lambda$updateBubble$19$ettamestatusdockDockModule(view);
                 }
             });
             viewGroup.addView(this.bubble, new FrameLayout.LayoutParams(i, i, i5));
@@ -1887,7 +1884,7 @@ public final class DockModule implements IXposedHookLoadPackage {
         main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda11
             @Override // java.lang.Runnable
             public final void run() {
-                this.f$0.m16lambda$redrawBubble$20$ettamestatusdockDockModule();
+                DockModule.this.m16lambda$redrawBubble$20$ettamestatusdockDockModule();
             }
         });
     }
@@ -2087,6 +2084,7 @@ public final class DockModule implements IXposedHookLoadPackage {
         Log.e("TameDock", "lock-screen dock error: " + th);
         try {
             kRestore();
+            refreshTint();
         } catch (Throwable th2) {
         }
         report("Lock-screen dock disabled after an error; normal dock unaffected.");
@@ -2141,7 +2139,7 @@ public final class DockModule implements IXposedHookLoadPackage {
         main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda8
             @Override // java.lang.Runnable
             public final void run() {
-                this.f$0.m14lambda$kSchedule$21$ettamestatusdockDockModule();
+                DockModule.this.m14lambda$kSchedule$21$ettamestatusdockDockModule();
             }
         });
     }
@@ -2157,10 +2155,11 @@ public final class DockModule implements IXposedHookLoadPackage {
         if (viewGroup == null || this.kContents == null || this.kApplying || this.kBroken) {
             return;
         }
+        boolean wasApplied = this.kApplied;
         this.kApplying = true;
         try {
             Context context = viewGroup.getContext();
-            if (this.config.enabled && this.config.lock && portrait(rotation(context))) {
+            if (this.config.enabled && this.config.lock) {
                 float f = viewGroup.getResources().getDisplayMetrics().density;
                 int iDockTop = this.config.dockTop(f);
                 int iPx = this.config.px(this.config.height, f);
@@ -2198,10 +2197,11 @@ public final class DockModule implements IXposedHookLoadPackage {
                     this.kCarrier.setPadding(this.kCarrier.getPaddingLeft(), 0, this.kCarrier.getPaddingRight(), 0);
                 }
                 Object tag = this.kContents.getTag(2113994754);
-                int iHashCode = Arrays.hashCode(new int[]{this.config.argb(), iPx, this.config.tl, this.config.tr, this.config.br, this.config.bl});
+                int lockScreenArgb = lockScreenArgb();
+                int iHashCode = Arrays.hashCode(new int[]{lockScreenArgb, iPx, this.config.tl, this.config.tr, this.config.br, this.config.bl});
                 if (!(tag instanceof Integer) || ((Integer) tag).intValue() != iHashCode) {
                     GradientDrawable gradientDrawable = new GradientDrawable();
-                    gradientDrawable.setColor(this.config.argb());
+                    gradientDrawable.setColor(lockScreenArgb);
                     gradientDrawable.setCornerRadii(this.config.radiiPx(f));
                     this.kContents.setBackground(gradientDrawable);
                     this.kContents.setTag(2113994754, Integer.valueOf(iHashCode));
@@ -2218,6 +2218,10 @@ public final class DockModule implements IXposedHookLoadPackage {
                         this.kLeft.setLayoutParams(layoutParams2);
                     }
                 }
+                if (!wasApplied) {
+                    refreshTint();
+                }
+                this.kApplying = false;
                 return;
             }
             kRestore();
