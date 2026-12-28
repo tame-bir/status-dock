@@ -1,0 +1,14 @@
+# Build & IDE artifacts
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Signing & local APKs
+*.apk
+*.aab
+*.keystore
+*.jks
