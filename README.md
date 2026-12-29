@@ -1,7 +1,63 @@
-## License
+# Tame Status Dock
 
-This project is licensed under the Apache License 2.0.
+An Ubuntu-inspired floating status dock for Android, powered by LSPosed.
 
-See the [LICENSE](LICENSE) file for the full license text.
+Tame Status Dock transforms the Android status bar into a customizable floating dock, with a centered layout and flexible visual settings.
 
-Copyright 2026 Tamrat Birhanu.
+## Features
+
+- Centered floating status dock.
+- Customizable dock geometry and positioning.
+- Split-pill layouts.
+- Custom colors and opacity.
+- Customizable bubble appearance.
+- Gesture support.
+- Portrait and landscape orientation support.
+- Live settings application after initial activation.
+- Adaptive background behavior based on System UI status icon appearance.
+
+## Compatibility
+
+- Android 12 or newer.
+- LSPosed / Xposed framework.
+- Tested on Samsung Galaxy M14 5G (SM-M146B).
+- Tested with Android 15 / One UI.
+
+Compatibility with other devices and Android interfaces has not yet been established.
+
+## Installation
+
+1. Install the Tame Status Dock APK.
+2. Enable the module in LSPosed.
+3. Select **System UI** in the module scope.
+4. Restart System UI or reboot your device.
+5. Open Tame Status Dock and configure your preferences.
+6. Use **Apply to status bar** to apply subsequent settings.
+
+## Configuration
+
+The application provides customization options for:
+
+- Dock dimensions and position.
+- Split-pill layout.
+- Background color and opacity.
+- Bubble appearance.
+- Gesture behavior.
+- Orientation behavior.
+
+Available options may depend on your device and System UI implementation.
+
+## Building
+
+### Requirements
+
+- JDK 17 or newer.
+- Android SDK Platform 35.
+- Android SDK Build Tools.
+- Git.
+
+### Clone the repository
+
+```bash
+git clone https://github.com/tame-bir/status-dock.git
+cd status-dock
