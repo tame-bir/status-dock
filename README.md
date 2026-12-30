@@ -15,6 +15,7 @@ Tame Status Dock transforms the Android status bar into a customizable floating 
 - Portrait and landscape orientation support.
 - Live settings application after initial activation.
 - Adaptive background behavior based on System UI status icon appearance.
+- Optional hiding of carrier names on the lock screen.
 
 ## Compatibility
 

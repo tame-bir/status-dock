@@ -14,6 +14,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.ColorStateList;
+import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -124,6 +125,9 @@ public final class DockModule implements IXposedHookLoadPackage {
     private InPlace kRootS;
     private boolean kScheduled;
     private volatile boolean keyguard;
+    private View keyguardIconOnlyContainer;
+    private final WeakHashMap<View, Float> keyguardIconOriginalTranslationX = new WeakHashMap<>();
+    private final WeakHashMap<View, Float> keyguardIconOriginalTranslationY = new WeakHashMap<>();
     private boolean lastDark;
     private long lastFedTime;
     private volatile long lastRx;
@@ -494,6 +498,15 @@ public final class DockModule implements IXposedHookLoadPackage {
                         }
                     }
                 });
+        XposedBridge.hookAllMethods(statusBarIconView, "onLayout", new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                if (param.thisObject instanceof View
+                        && isLockScreenIcon((View) param.thisObject)) {
+                    kSchedule();
+                }
+            }
+        });
     }
 
     private boolean isLockScreenIcon(View icon) {
@@ -752,6 +765,7 @@ public final class DockModule implements IXposedHookLoadPackage {
                     intentFilter.addAction("android.intent.action.SCREEN_OFF");
                     intentFilter.addAction("android.intent.action.SCREEN_ON");
                     intentFilter.addAction("android.intent.action.USER_PRESENT");
+                    intentFilter.addAction(Intent.ACTION_USER_UNLOCKED);
                     context.registerReceiver(new AnonymousClass16(keyguardManager), intentFilter, 2);
                 } catch (Throwable th2) {
                     XposedBridge.log("TameDock: lock-screen tracking failed");
@@ -784,6 +798,10 @@ public final class DockModule implements IXposedHookLoadPackage {
         @Override // android.content.BroadcastReceiver
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
+            if (Intent.ACTION_USER_UNLOCKED.equals(action)
+                    || Intent.ACTION_USER_PRESENT.equals(action)) {
+                DockModule.this.reload();
+            }
             if ("android.intent.action.SCREEN_OFF".equals(action)) {
                 DockModule.this.keyguard = true;
             } else if ("android.intent.action.USER_PRESENT".equals(action)) {
@@ -2136,12 +2154,12 @@ public final class DockModule implements IXposedHookLoadPackage {
             return;
         }
         this.kScheduled = true;
-        main().post(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda8
+        main().postDelayed(new Runnable() { // from class: et.tame.statusdock.DockModule$$ExternalSyntheticLambda8
             @Override // java.lang.Runnable
             public final void run() {
                 DockModule.this.m14lambda$kSchedule$21$ettamestatusdockDockModule();
             }
-        });
+        }, 50L);
     }
 
     /* JADX INFO: renamed from: lambda$kSchedule$21$et-tame-statusdock-DockModule, reason: not valid java name */
@@ -2196,6 +2214,9 @@ public final class DockModule implements IXposedHookLoadPackage {
                 if (this.kCarrier != null && this.kCarrier.getPaddingTop() != 0) {
                     this.kCarrier.setPadding(this.kCarrier.getPaddingLeft(), 0, this.kCarrier.getPaddingRight(), 0);
                 }
+                if (this.kCarrier != null && this.kCarrierS != null) {
+                    this.kCarrier.setVisibility(this.config.hideCarrier ? View.GONE : this.kCarrierS.visibility);
+                }
                 Object tag = this.kContents.getTag(2113994754);
                 int lockScreenArgb = lockScreenArgb();
                 int iHashCode = Arrays.hashCode(new int[]{lockScreenArgb, iPx, this.config.tl, this.config.tr, this.config.br, this.config.bl});
@@ -2216,6 +2237,48 @@ public final class DockModule implements IXposedHookLoadPackage {
                     if (layoutParams2.width != iMax2) {
                         layoutParams2.width = iMax2;
                         this.kLeft.setLayoutParams(layoutParams2);
+                    }
+                }
+                if (this.kLeft != null) {
+                    int[] leftLocation = new int[2];
+                    int[] contentsLocation = new int[2];
+                    this.kLeft.getLocationOnScreen(leftLocation);
+                    this.kContents.getLocationOnScreen(contentsLocation);
+                    float alignedTranslationX = this.kLeft.getTranslationX()
+                            + contentsLocation[0] + this.kContents.getPaddingLeft()
+                            - leftLocation[0];
+                    if (this.kLeft.getTranslationX() != alignedTranslationX) {
+                        this.kLeft.setTranslationX(alignedTranslationX);
+                    }
+                }
+                if (this.kLeft != null && this.kLeftS != null && this.kLeft.getHeight() > 0
+                        && this.kContents.getHeight() > 0) {
+                    float centeredTranslationY = this.kLeftS.translationY
+                            + ((this.kContents.getHeight() - this.kLeft.getHeight()) / 2.0f)
+                            - this.kLeft.getTop();
+                    if (this.kLeft.getTranslationY() != centeredTranslationY) {
+                        this.kLeft.setTranslationY(centeredTranslationY);
+                    }
+                }
+                if (this.kLeft != null && this.kContents.getHeight() > 0) {
+                    int[] contentsLocation = new int[2];
+                    this.kContents.getLocationOnScreen(contentsLocation);
+                    View keyguardWindow = topmostView(this.kRoot.get());
+                    View statusBarWindow = topmostView(this.phone.get());
+                    float targetLeft = contentsLocation[0] + this.kContents.getPaddingLeft();
+                    float leftAreaRight = contentsLocation[0] + (this.kContents.getWidth() / 2.0f);
+                    float iconCenterY = contentsLocation[1] + (this.kContents.getHeight() / 2.0f);
+                    View iconOnlyContainer = findKeyguardIconOnlyContainer(keyguardWindow);
+                    if (iconOnlyContainer == null) {
+                        iconOnlyContainer = findKeyguardIconOnlyContainer(statusBarWindow);
+                    }
+                    if (iconOnlyContainer != null) {
+                        bindKeyguardIconOnlyContainer(iconOnlyContainer);
+                        alignKeyguardIconOnlyContainer(iconOnlyContainer, targetLeft, iconCenterY);
+                    } else {
+                        alignKeyguardNotificationIcons(keyguardWindow, statusBarWindow,
+                                targetLeft, leftAreaRight);
+                        centerKeyguardNotificationIcons(this.kLeft, iconCenterY);
                     }
                 }
                 if (!wasApplied) {
@@ -2248,6 +2311,15 @@ public final class DockModule implements IXposedHookLoadPackage {
             if (this.kLeftS != null) {
                 this.kLeftS.restore();
             }
+            for (Map.Entry<View, Float> entry : this.keyguardIconOriginalTranslationX.entrySet()) {
+                entry.getKey().setTranslationX(entry.getValue().floatValue());
+            }
+            this.keyguardIconOriginalTranslationX.clear();
+            for (Map.Entry<View, Float> entry : this.keyguardIconOriginalTranslationY.entrySet()) {
+                entry.getKey().setTranslationY(entry.getValue().floatValue());
+            }
+            this.keyguardIconOriginalTranslationY.clear();
+            this.keyguardIconOnlyContainer = null;
             if (this.kEndS != null) {
                 this.kEndS.restore();
             }
@@ -2256,6 +2328,171 @@ public final class DockModule implements IXposedHookLoadPackage {
             }
             if (this.kContents != null) {
                 this.kContents.setTag(2113994754, null);
+            }
+        }
+    }
+
+    private View topmostView(View view) {
+        View topmost = view;
+        ViewParent parent = topmost == null ? null : topmost.getParent();
+        while (parent instanceof View) {
+            topmost = (View) parent;
+            parent = topmost.getParent();
+        }
+        return topmost;
+    }
+
+    private View findKeyguardIconOnlyContainer(View view) {
+        if (view == null) {
+            return null;
+        }
+        if (view.getId() != View.NO_ID) {
+            try {
+                if ("keyguard_icononly_container_view".equals(
+                        view.getResources().getResourceEntryName(view.getId()))
+                        && view.isShown() && view.getWidth() > 0 && view.getHeight() > 0) {
+                    return view;
+                }
+            } catch (Resources.NotFoundException ignored) {
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = findKeyguardIconOnlyContainer(group.getChildAt(i));
+                if (match != null) {
+                    return match;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void bindKeyguardIconOnlyContainer(View view) {
+        if (this.keyguardIconOnlyContainer == view) {
+            return;
+        }
+        this.keyguardIconOnlyContainer = view;
+        view.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View changedView, int left, int top, int right, int bottom,
+                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (changedView == DockModule.this.keyguardIconOnlyContainer
+                        && !DockModule.this.kApplying) {
+                    DockModule.this.kSchedule();
+                }
+            }
+        });
+    }
+
+    private void alignKeyguardIconOnlyContainer(View view, float targetLeft, float centerY) {
+        if (!this.keyguardIconOriginalTranslationX.containsKey(view)) {
+            this.keyguardIconOriginalTranslationX.put(view, Float.valueOf(view.getTranslationX()));
+        }
+        if (!this.keyguardIconOriginalTranslationY.containsKey(view)) {
+            this.keyguardIconOriginalTranslationY.put(view, Float.valueOf(view.getTranslationY()));
+        }
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        float baseLeft = location[0] - view.getTranslationX();
+        float baseCenterY = location[1] + (view.getHeight() / 2.0f) - view.getTranslationY();
+        float targetTranslationX = this.keyguardIconOriginalTranslationX.get(view).floatValue()
+                + targetLeft - baseLeft;
+        float targetTranslationY = this.keyguardIconOriginalTranslationY.get(view).floatValue()
+                + centerY - baseCenterY;
+        if (view.getTranslationX() != targetTranslationX) {
+            view.setTranslationX(targetTranslationX);
+        }
+        if (view.getTranslationY() != targetTranslationY) {
+            view.setTranslationY(targetTranslationY);
+        }
+    }
+
+    private void alignKeyguardNotificationIcons(View firstRoot, View secondRoot, float targetLeft,
+            float leftAreaRight) {
+        float currentLeft = Math.min(findKeyguardNotificationIconLeft(firstRoot, leftAreaRight),
+                findKeyguardNotificationIconLeft(secondRoot, leftAreaRight));
+        if (Float.isInfinite(currentLeft)) {
+            return;
+        }
+        float deltaX = targetLeft - currentLeft;
+        translateKeyguardNotificationIcons(firstRoot, deltaX, leftAreaRight);
+        if (secondRoot != firstRoot) {
+            translateKeyguardNotificationIcons(secondRoot, deltaX, leftAreaRight);
+        }
+    }
+
+    private float findKeyguardNotificationIconLeft(View view, float leftAreaRight) {
+        if (view == null) {
+            return Float.POSITIVE_INFINITY;
+        }
+        float left = Float.POSITIVE_INFINITY;
+        if ("com.android.systemui.statusbar.StatusBarIconView".equals(view.getClass().getName())
+                && view.isShown() && view.getWidth() > 0) {
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            left = location[0] - view.getTranslationX();
+            if (left >= leftAreaRight) {
+                left = Float.POSITIVE_INFINITY;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                left = Math.min(left, findKeyguardNotificationIconLeft(group.getChildAt(i), leftAreaRight));
+            }
+        }
+        return left;
+    }
+
+    private void translateKeyguardNotificationIcons(View view, float deltaX, float leftAreaRight) {
+        if (view == null) {
+            return;
+        }
+        if ("com.android.systemui.statusbar.StatusBarIconView".equals(view.getClass().getName())
+                && view.isShown() && view.getWidth() > 0) {
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            float left = location[0] - view.getTranslationX();
+            if (left < leftAreaRight) {
+                if (!this.keyguardIconOriginalTranslationX.containsKey(view)) {
+                    this.keyguardIconOriginalTranslationX.put(view, Float.valueOf(view.getTranslationX()));
+                }
+                Float originalTranslationX = this.keyguardIconOriginalTranslationX.get(view);
+                if (originalTranslationX != null) {
+                    float targetTranslationX = originalTranslationX.floatValue() + deltaX;
+                    if (view.getTranslationX() != targetTranslationX) {
+                        view.setTranslationX(targetTranslationX);
+                    }
+                }
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                translateKeyguardNotificationIcons(group.getChildAt(i), deltaX, leftAreaRight);
+            }
+        }
+    }
+
+    private void centerKeyguardNotificationIcons(View view, float centerY) {
+        if ("com.android.systemui.statusbar.StatusBarIconView".equals(view.getClass().getName())
+                && view.getHeight() > 0) {
+            if (!this.keyguardIconOriginalTranslationY.containsKey(view)) {
+                this.keyguardIconOriginalTranslationY.put(view, Float.valueOf(view.getTranslationY()));
+            }
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            float baseCenterY = location[1] + (view.getHeight() / 2.0f) - view.getTranslationY();
+            float targetTranslationY = centerY - baseCenterY;
+            if (view.getTranslationY() != targetTranslationY) {
+                view.setTranslationY(targetTranslationY);
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                centerKeyguardNotificationIcons(group.getChildAt(i), centerY);
             }
         }
     }
@@ -2281,11 +2518,17 @@ public final class DockModule implements IXposedHookLoadPackage {
         final int pl;
         final int pr;
         final int pt;
+        final float translationX;
+        final float translationY;
         final View v;
+        final int visibility;
         final int w;
 
         InPlace(View view) {
             this.v = view;
+            this.visibility = view.getVisibility();
+            this.translationX = view.getTranslationX();
+            this.translationY = view.getTranslationY();
             ViewGroup.LayoutParams layoutParams = view.getLayoutParams();
             this.w = layoutParams.width;
             this.h = layoutParams.height;
@@ -2341,6 +2584,15 @@ public final class DockModule implements IXposedHookLoadPackage {
             }
             if (this.v.getBackground() != this.bg) {
                 this.v.setBackground(this.bg);
+            }
+            if (this.v.getVisibility() != this.visibility) {
+                this.v.setVisibility(this.visibility);
+            }
+            if (this.v.getTranslationX() != this.translationX) {
+                this.v.setTranslationX(this.translationX);
+            }
+            if (this.v.getTranslationY() != this.translationY) {
+                this.v.setTranslationY(this.translationY);
             }
         }
     }

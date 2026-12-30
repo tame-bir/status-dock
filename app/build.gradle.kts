@@ -23,8 +23,8 @@ android {
         applicationId = "et.tame.statusdock"
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-m14"
+        versionCode = 5
+        versionName = "0.1.1"
     }
 
     signingConfigs {

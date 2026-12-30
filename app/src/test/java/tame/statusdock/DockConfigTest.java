@@ -46,4 +46,16 @@ public class DockConfigTest {
 
         assertTrue(AppRules.parse(AppRules.serialize(rules)).containsKey("com.example.app"));
     }
+
+    @Test
+    public void hideCarrierSettingRoundTripsAndDefaultsOff() {
+        DockConfig defaults = DockConfig.fromGetter(key -> null);
+        assertFalse(defaults.hideCarrier);
+
+        DockConfig config = DockConfig.fromGetter(key ->
+                "hideCarrier".equals(key) ? 1 : null);
+        assertTrue(config.hideCarrier);
+        assertTrue(config.toBuilder().hideCarrier);
+        assertEquals(1, config.row()[DockConfig.COLUMNS.length - 1]);
+    }
 }

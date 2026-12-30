@@ -4,7 +4,7 @@ import java.util.function.Function;
 
 /* JADX INFO: loaded from: classes.dex */
 public final class DockConfig {
-    public static final String[] COLUMNS = {"enabled", "gap", "width", "height", "color", "opacity", "tl", "tr", "br", "bl", "lock", "bubble", "bubbleIcon", "bubbleSide", "bubbleSecs", "split", "splitGap", "rColor", "rOpacity", "rtl", "rtr", "rbr", "rbl", "padding", "appColors", "appAuto", "gDouble", "gLong", "gSwipe"};
+    public static final String[] COLUMNS = {"enabled", "gap", "width", "height", "color", "opacity", "tl", "tr", "br", "bl", "lock", "bubble", "bubbleIcon", "bubbleSide", "bubbleSecs", "split", "splitGap", "rColor", "rOpacity", "rtl", "rtr", "rbr", "rbl", "padding", "appColors", "appAuto", "gDouble", "gLong", "gSwipe", "hideCarrier"};
     public static final int MAX_RADIUS = 32;
     public final boolean appAuto;
     public final boolean appColors;
@@ -21,6 +21,7 @@ public final class DockConfig {
     public final int gSwipe;
     public final int gap;
     public final int height;
+    public final boolean hideCarrier;
     public final boolean lock;
     public final int opacity;
     public final int padding;
@@ -51,6 +52,7 @@ public final class DockConfig {
         public int gap = 8;
         public int width = 92;
         public int height = 36;
+        public boolean hideCarrier;
         public int color = 2316169;
         public int opacity = 90;
         public int tl = 18;
@@ -80,6 +82,7 @@ public final class DockConfig {
         this.gSwipe = clamp(builder.gSwipe, 0, 2);
         this.enabled = builder.enabled;
         this.lock = builder.lock;
+        this.hideCarrier = builder.hideCarrier;
         this.bubble = builder.bubble;
         this.split = builder.split;
         this.gap = clamp(builder.gap, 0, 80);
@@ -138,6 +141,7 @@ public final class DockConfig {
         Builder builder = new Builder();
         builder.enabled = this.enabled;
         builder.lock = this.lock;
+        builder.hideCarrier = this.hideCarrier;
         builder.bubble = this.bubble;
         builder.split = this.split;
         builder.gap = this.gap;
@@ -173,7 +177,7 @@ public final class DockConfig {
     }
 
     public Object[] row() {
-        return new Object[]{Integer.valueOf(this.enabled ? 1 : 0), Integer.valueOf(this.gap), Integer.valueOf(this.width), Integer.valueOf(this.height), Integer.valueOf(this.color), Integer.valueOf(this.opacity), Integer.valueOf(this.tl), Integer.valueOf(this.tr), Integer.valueOf(this.br), Integer.valueOf(this.bl), Integer.valueOf(this.lock ? 1 : 0), Integer.valueOf(this.bubble ? 1 : 0), Integer.valueOf(this.bubbleIcon), Integer.valueOf(this.bubbleSide), Integer.valueOf(this.bubbleSecs), Integer.valueOf(this.split ? 1 : 0), Integer.valueOf(this.splitGap), Integer.valueOf(this.rColor), Integer.valueOf(this.rOpacity), Integer.valueOf(this.rtl), Integer.valueOf(this.rtr), Integer.valueOf(this.rbr), Integer.valueOf(this.rbl), Integer.valueOf(this.padding), Integer.valueOf(this.appColors ? 1 : 0), Integer.valueOf(this.appAuto ? 1 : 0), Integer.valueOf(this.gDouble), Integer.valueOf(this.gLong), Integer.valueOf(this.gSwipe)};
+        return new Object[]{Integer.valueOf(this.enabled ? 1 : 0), Integer.valueOf(this.gap), Integer.valueOf(this.width), Integer.valueOf(this.height), Integer.valueOf(this.color), Integer.valueOf(this.opacity), Integer.valueOf(this.tl), Integer.valueOf(this.tr), Integer.valueOf(this.br), Integer.valueOf(this.bl), Integer.valueOf(this.lock ? 1 : 0), Integer.valueOf(this.bubble ? 1 : 0), Integer.valueOf(this.bubbleIcon), Integer.valueOf(this.bubbleSide), Integer.valueOf(this.bubbleSecs), Integer.valueOf(this.split ? 1 : 0), Integer.valueOf(this.splitGap), Integer.valueOf(this.rColor), Integer.valueOf(this.rOpacity), Integer.valueOf(this.rtl), Integer.valueOf(this.rtr), Integer.valueOf(this.rbr), Integer.valueOf(this.rbl), Integer.valueOf(this.padding), Integer.valueOf(this.appColors ? 1 : 0), Integer.valueOf(this.appAuto ? 1 : 0), Integer.valueOf(this.gDouble), Integer.valueOf(this.gLong), Integer.valueOf(this.gSwipe), Integer.valueOf(this.hideCarrier ? 1 : 0)};
     }
 
     public static DockConfig fromGetter(Function<String, Integer> function) {
@@ -189,6 +193,7 @@ public final class DockConfig {
         builder.br = v(function, "br", builder.br);
         builder.bl = v(function, "bl", builder.bl);
         builder.lock = v(function, "lock", 0) != 0;
+        builder.hideCarrier = v(function, "hideCarrier", 0) != 0;
         builder.bubble = v(function, "bubble", 0) != 0;
         builder.bubbleIcon = v(function, "bubbleIcon", 0);
         builder.bubbleSide = v(function, "bubbleSide", 0);

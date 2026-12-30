@@ -554,6 +554,10 @@ public class MainActivity extends Activity {
                 MainActivity.this.m32lambda$pageLayout$13$ettamestatusdockMainActivity(compoundButton, z);
             }
         });
+        toggle("Hide carrier names on lock screen", this.draft.hideCarrier)
+                .setOnCheckedChangeListener((button, checked) -> edit(
+                        builder -> builder.hideCarrier = checked));
+        note("Hides carrier labels such as network operator names on the lock screen.");
         section("Position and size", "Apps keep their full size and run behind the dock.");
         slider("Top gap", 0, 80, this.draft.gap, " dp", new Value() { // from class: et.tame.statusdock.MainActivity$$ExternalSyntheticLambda35
             @Override // et.tame.statusdock.MainActivity.Value
