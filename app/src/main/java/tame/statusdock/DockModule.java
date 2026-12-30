@@ -2264,20 +2264,15 @@ public final class DockModule implements IXposedHookLoadPackage {
                     int[] contentsLocation = new int[2];
                     this.kContents.getLocationOnScreen(contentsLocation);
                     View keyguardWindow = topmostView(this.kRoot.get());
-                    View statusBarWindow = topmostView(this.phone.get());
                     float targetLeft = contentsLocation[0] + this.kContents.getPaddingLeft();
                     float leftAreaRight = contentsLocation[0] + (this.kContents.getWidth() / 2.0f);
                     float iconCenterY = contentsLocation[1] + (this.kContents.getHeight() / 2.0f);
                     View iconOnlyContainer = findKeyguardIconOnlyContainer(keyguardWindow);
-                    if (iconOnlyContainer == null) {
-                        iconOnlyContainer = findKeyguardIconOnlyContainer(statusBarWindow);
-                    }
                     if (iconOnlyContainer != null) {
                         bindKeyguardIconOnlyContainer(iconOnlyContainer);
                         alignKeyguardIconOnlyContainer(iconOnlyContainer, targetLeft, iconCenterY);
                     } else {
-                        alignKeyguardNotificationIcons(keyguardWindow, statusBarWindow,
-                                targetLeft, leftAreaRight);
+                        alignKeyguardNotificationIcons(keyguardWindow, targetLeft, leftAreaRight);
                         centerKeyguardNotificationIcons(this.kLeft, iconCenterY);
                     }
                 }
@@ -2408,18 +2403,13 @@ public final class DockModule implements IXposedHookLoadPackage {
         }
     }
 
-    private void alignKeyguardNotificationIcons(View firstRoot, View secondRoot, float targetLeft,
-            float leftAreaRight) {
-        float currentLeft = Math.min(findKeyguardNotificationIconLeft(firstRoot, leftAreaRight),
-                findKeyguardNotificationIconLeft(secondRoot, leftAreaRight));
+    private void alignKeyguardNotificationIcons(View root, float targetLeft, float leftAreaRight) {
+        float currentLeft = findKeyguardNotificationIconLeft(root, leftAreaRight);
         if (Float.isInfinite(currentLeft)) {
             return;
         }
         float deltaX = targetLeft - currentLeft;
-        translateKeyguardNotificationIcons(firstRoot, deltaX, leftAreaRight);
-        if (secondRoot != firstRoot) {
-            translateKeyguardNotificationIcons(secondRoot, deltaX, leftAreaRight);
-        }
+        translateKeyguardNotificationIcons(root, deltaX, leftAreaRight);
     }
 
     private float findKeyguardNotificationIconLeft(View view, float leftAreaRight) {
