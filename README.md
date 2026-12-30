@@ -7,9 +7,9 @@ Tame Status Dock transforms the Android status bar into a customizable floating 
 ## Screenshots
 
 <p align="center">
-  <a href="https://github.com/tame-bir/status-dock/releases/download/v0.1.1/Tame-Status-Dock-settings.jpg"><img src="https://github.com/tame-bir/status-dock/releases/download/v0.1.1/Tame-Status-Dock-settings.jpg" alt="Status Dock customization screen" width="240"></a>
-  <a href="https://github.com/tame-bir/status-dock/releases/download/v0.1.1/Tame-Status-Dock-lock-screen.jpg"><img src="https://github.com/tame-bir/status-dock/releases/download/v0.1.1/Tame-Status-Dock-lock-screen.jpg" alt="Status Dock on the lock screen" width="240"></a>
-  <a href="https://github.com/tame-bir/status-dock/releases/download/v0.1.1/Tame-Status-Dock-alignment.png"><img src="https://github.com/tame-bir/status-dock/releases/download/v0.1.1/Tame-Status-Dock-alignment.png" alt="Notification icons aligned inside the dock" width="240"></a>
+  <a href="screenshots/app-customization.jpg"><img src="screenshots/app-customization.jpg" alt="Status Dock customization screen" width="240"></a>
+  <a href="screenshots/lock-screen.jpg"><img src="screenshots/lock-screen.jpg" alt="Status Dock on the lock screen" width="240"></a>
+  <a href="screenshots/notification-alignment.png"><img src="screenshots/notification-alignment.png" alt="Notification icons aligned inside the dock" width="240"></a>
 </p>
 
 ## Features
