@@ -10,6 +10,9 @@ Tame Status Dock transforms the Android status bar into a customizable floating 
   <a href="screenshots/app-customization.jpg"><img src="screenshots/app-customization.jpg" alt="Status Dock customization screen" width="240"></a>
   <a href="screenshots/lock-screen.jpg"><img src="screenshots/lock-screen.jpg" alt="Status Dock on the lock screen" width="240"></a>
   <a href="screenshots/notification-alignment.png"><img src="screenshots/notification-alignment.png" alt="Notification icons aligned inside the dock" width="240"></a>
+  <a href="screenshots/home-screen.jpg"><img src="screenshots/home-screen.jpg" alt="Status Dock on the home screen" width="240"></a>
+  <a href="screenshots/smart-settings.jpg"><img src="screenshots/smart-settings.jpg" alt="Status Dock smart settings and gestures" width="240"></a>
+  <a href="screenshots/split-dock.jpg"><img src="screenshots/split-dock.jpg" alt="Split status dock on the home screen" width="240"></a>
 </p>
 
 ## Features
